@@ -142,26 +142,51 @@ class DisasterManagementSystem:
         return [v for v in self.vehicles.values() if v.vehicle_type == vehicle_type]
 
     def assign_vehicle(self, vehicle_id: str, route_id: str, location: str) -> bool:
-        """Assign a vehicle to a route"""
-        if vehicle_id in self.vehicles and route_id in self.routes:
-            vehicle = self.vehicles[vehicle_id]
-            if vehicle.status == VehicleStatus.AVAILABLE:
-                vehicle.status = VehicleStatus.IN_USE
-                vehicle.assigned_route = route_id
-                vehicle.current_location = location
-                print(f"Assigned vehicle {vehicle_id} to route {route_id}")
-                return True
-        return False
+        """Assign a vehicle to a route
+        
+        Returns:
+            True if assignment successful, False otherwise
+        """
+        if vehicle_id not in self.vehicles:
+            print(f"Error: Vehicle {vehicle_id} not found")
+            return False
+        if route_id not in self.routes:
+            print(f"Error: Route {route_id} not found")
+            return False
+            
+        vehicle = self.vehicles[vehicle_id]
+        if vehicle.status != VehicleStatus.AVAILABLE:
+            print(f"Error: Vehicle {vehicle_id} is not available (status: {vehicle.status.value})")
+            return False
+            
+        vehicle.status = VehicleStatus.IN_USE
+        vehicle.assigned_route = route_id
+        vehicle.current_location = location
+        print(f"Assigned vehicle {vehicle_id} to route {route_id}")
+        return True
 
     def release_vehicle(self, vehicle_id: str) -> bool:
-        """Release a vehicle from its assignment"""
-        if vehicle_id in self.vehicles:
-            vehicle = self.vehicles[vehicle_id]
+        """Release a vehicle from its assignment
+        
+        Only releases vehicles that are currently IN_USE.
+        Vehicles in MAINTENANCE status remain in that status.
+        
+        Returns:
+            True if release successful, False otherwise
+        """
+        if vehicle_id not in self.vehicles:
+            print(f"Error: Vehicle {vehicle_id} not found")
+            return False
+            
+        vehicle = self.vehicles[vehicle_id]
+        if vehicle.status == VehicleStatus.IN_USE:
             vehicle.status = VehicleStatus.AVAILABLE
             vehicle.assigned_route = None
             print(f"Released vehicle {vehicle_id}")
             return True
-        return False
+        else:
+            print(f"Warning: Vehicle {vehicle_id} is not in use (status: {vehicle.status.value})")
+            return False
 
     # Route Management
     def add_route(self, route: Route) -> None:
@@ -186,13 +211,32 @@ class DisasterManagementSystem:
         return [r for r in self.routes.values() if r.is_accessible]
 
     def update_route_accessibility(self, route_id: str, is_accessible: bool) -> bool:
-        """Update route accessibility status"""
-        if route_id in self.routes:
-            self.routes[route_id].is_accessible = is_accessible
-            status = "accessible" if is_accessible else "blocked"
-            print(f"Route {route_id} is now {status}")
-            return True
-        return False
+        """Update route accessibility status
+        
+        If a route becomes inaccessible, prints a warning about vehicles
+        currently assigned to that route.
+        
+        Returns:
+            True if update successful, False otherwise
+        """
+        if route_id not in self.routes:
+            print(f"Error: Route {route_id} not found")
+            return False
+            
+        self.routes[route_id].is_accessible = is_accessible
+        status = "accessible" if is_accessible else "blocked"
+        print(f"Route {route_id} is now {status}")
+        
+        # Warn about vehicles assigned to this route if it becomes blocked
+        if not is_accessible:
+            affected_vehicles = [v for v in self.vehicles.values() 
+                               if v.assigned_route == route_id]
+            if affected_vehicles:
+                print(f"WARNING: {len(affected_vehicles)} vehicle(s) currently assigned to this blocked route:")
+                for vehicle in affected_vehicles:
+                    print(f"  - {vehicle.vehicle_id} ({vehicle.vehicle_type.value})")
+        
+        return True
 
     # Reporting and Display
     def display_all_places(self) -> None:
