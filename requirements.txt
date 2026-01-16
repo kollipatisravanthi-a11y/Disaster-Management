@@ -1,0 +1,3 @@
+# Disaster Management System Requirements
+# Python 3.7+
+# No external dependencies required - uses only standard library
