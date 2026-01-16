@@ -144,6 +144,9 @@ class DisasterManagementSystem:
     def assign_vehicle(self, vehicle_id: str, route_id: str, location: str) -> bool:
         """Assign a vehicle to a route
         
+        Validates that both vehicle and route exist, vehicle is available,
+        and route is accessible before assignment.
+        
         Returns:
             True if assignment successful, False otherwise
         """
@@ -155,8 +158,14 @@ class DisasterManagementSystem:
             return False
             
         vehicle = self.vehicles[vehicle_id]
+        route = self.routes[route_id]
+        
         if vehicle.status != VehicleStatus.AVAILABLE:
             print(f"Error: Vehicle {vehicle_id} is not available (status: {vehicle.status.value})")
+            return False
+        
+        if not route.is_accessible:
+            print(f"Error: Route {route_id} is not accessible (blocked)")
             return False
             
         vehicle.status = VehicleStatus.IN_USE
@@ -278,11 +287,17 @@ class DisasterManagementSystem:
             if count > 0:
                 print(f"  - {severity.name}: {count}")
         
+        # Count vehicle statuses in a single pass for efficiency
         print(f"\nTotal Vehicles: {len(self.vehicles)}")
-        available = len(self.get_available_vehicles())
-        in_use = len([v for v in self.vehicles.values() if v.status == VehicleStatus.IN_USE])
-        print(f"  - Available: {available}")
-        print(f"  - In Use: {in_use}")
+        vehicle_status_counts = {}
+        for vehicle in self.vehicles.values():
+            status = vehicle.status
+            vehicle_status_counts[status] = vehicle_status_counts.get(status, 0) + 1
+        
+        print(f"  - Available: {vehicle_status_counts.get(VehicleStatus.AVAILABLE, 0)}")
+        print(f"  - In Use: {vehicle_status_counts.get(VehicleStatus.IN_USE, 0)}")
+        if VehicleStatus.MAINTENANCE in vehicle_status_counts:
+            print(f"  - Maintenance: {vehicle_status_counts.get(VehicleStatus.MAINTENANCE, 0)}")
         
         print(f"\nTotal Routes: {len(self.routes)}")
         accessible = len(self.get_accessible_routes())
