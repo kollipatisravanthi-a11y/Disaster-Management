@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Disaster Relief Command Center</title>
+    <link rel="stylesheet" href="style.css">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <h2>RELIEF OPS</h2>
+                <span class="status-indicator online">ONLINE</span>
+            </div>
+            <ul class="nav-links">
+                <li class="active" data-tab="dashboard">Dashboard <span class="nav-chip" id="chip-dashboard">•</span></li>
+                <li data-tab="report-disaster">Report Disaster <span class="nav-chip" id="chip-disasters">0</span></li>
+                <li data-tab="view-resources">View Resources <span class="nav-chip" id="chip-view-resources">0</span></li>
+                <li data-tab="view-vehicles">View Vehicles <span class="nav-chip" id="chip-view-vehicles">0</span></li>
+                <li data-tab="add-resource">Add Resource <span class="nav-chip" id="chip-resources">0</span></li>
+                <li data-tab="add-vehicle">Add Vehicle <span class="nav-chip" id="chip-vehicles">0</span></li>
+                <li data-tab="logs">System Logs</li>
+            </ul>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main class="content">
+            <!-- Dashboard View -->
+            <section id="dashboard" class="view active">
+                <header>
+                    <h1>System Overview</h1>
+                    <button id="refresh-btn" class="btn secondary">Refresh Data</button>
+                    <button id="demo-btn" class="btn primary" style="margin-left: 10px;">Load Demo Data</button>
+                    <button id="reset-btn" class="btn danger" style="margin-left: 10px;">Reset System</button>
+                </header>
+
+                <div id="map-container" style="margin-bottom: 2rem;">
+                    <div id="map"
+                        style="height: 400px; width: 100%; border-radius: 8px; border: 1px solid var(--border);"></div>
+                    <div class="map-legend">
+                        <div><span class="legend-dot red"></span>Active Disaster</div>
+                        <div><span class="legend-dot blue"></span>Vehicles (count)</div>
+                        <div><span class="legend-dot green"></span>Resources (qty)</div>
+                        <div><span class="legend-dot grey"></span>Route (animated)</div>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <h3>Active Disasters</h3>
+                        <p id="stat-disasters">0</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Available Vehicles</h3>
+                        <p id="stat-vehicles" class="clickable-stat" data-navigate="view-vehicles" style="cursor: pointer; text-decoration: underline;">0</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Total Resources</h3>
+                        <p id="stat-resources" class="clickable-stat" data-navigate="view-resources" style="cursor: pointer; text-decoration: underline;">0</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Coverage Points</h3>
+                        <p>12 Cities</p>
+                    </div>
+                </div>
+
+                <div class="dashboard-lists">
+                    <div class="list-container">
+                        <h3>Active Emergencies</h3>
+                        <div id="dash-disaster-list" class="scroll-list"></div>
+                    </div>
+                    <div class="list-container">
+                        <h3>Operation Logs</h3>
+                        <div id="dash-log-list" class="scroll-list"></div>
+                    </div>
+                    <div class="list-container">
+                        <h3>Priority Heap (live)</h3>
+                        <div id="heap-visualizer" class="heap-grid"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Report Disaster View -->
+            <section id="report-disaster" class="view">
+                <header>
+                    <h1>Report Disaster</h1>
+                </header>
+                <form id="form-disaster">
+                    <div class="form-group">
+                        <label>Disaster Type</label>
+                        <select name="type" required>
+                            <option value="Fire">Fire</option>
+                            <option value="Flood">Flood</option>
+                            <option value="Earthquake">Earthquake</option>
+                            <option value="Hurricane">Hurricane</option>
+                            <option value="Medical">Medical Emergency</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Location</label>
+                        <select name="location" required>
+                            <option value="">Select City</option>
+                            <optgroup label="Andhra Pradesh">
+                                <option value="Visakhapatnam">Visakhapatnam</option>
+                                <option value="Vijayawada">Vijayawada</option>
+                                <option value="Tirupati">Tirupati</option>
+                                <option value="Guntur">Guntur</option>
+                            </optgroup>
+                            <optgroup label="Karnataka">
+                                <option value="Bangalore">Bangalore</option>
+                                <option value="Mysore">Mysore</option>
+                                <option value="Hubli">Hubli</option>
+                                <option value="Mangalore">Mangalore</option>
+                            </optgroup>
+                            <optgroup label="Tamil Nadu">
+                                <option value="Chennai">Chennai</option>
+                                <option value="Coimbatore">Coimbatore</option>
+                                <option value="Madurai">Madurai</option>
+                                <option value="Salem">Salem</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Severity (1-10)</label>
+                        <input type="range" name="severity" min="1" max="10" value="5"
+                            oninput="this.nextElementSibling.value = this.value">
+                        <output>5</output>
+                    </div>
+                    <button type="submit" class="btn danger">Report Emergency</button>
+                </form>
+            </section>
+
+            <!-- View Resources -->
+            <section id="view-resources" class="view">
+                <header>
+                    <h1>Available Resources</h1>
+                    <button id="refresh-resources-btn" class="btn secondary">Refresh</button>
+                </header>
+                <div class="resources-overview">
+                    <div class="resource-summary" id="resource-summary">
+                        <!-- Summary cards will be populated by JS -->
+                    </div>
+                    <div class="resources-by-location" id="resources-by-location">
+                        <!-- Resource cards by location will be populated by JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- View Vehicles -->
+            <section id="view-vehicles" class="view">
+                <header>
+                    <h1>Available Vehicles</h1>
+                    <button id="refresh-vehicles-btn" class="btn secondary">Refresh</button>
+                </header>
+                <div class="vehicles-overview">
+                    <div class="vehicle-summary" id="vehicle-summary">
+                        <!-- Summary cards will be populated by JS -->
+                    </div>
+                    <div class="vehicles-by-location" id="vehicles-by-location">
+                        <!-- Vehicle cards by location will be populated by JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Add Resource View -->
+            <section id="add-resource" class="view">
+                <header>
+                    <h1>Add Resource</h1>
+                </header>
+                <form id="form-resource">
+                    <input type="hidden" name="name" value="resources">
+                    <div class="form-group">
+                        <label>Resource Kits (includes food & medical)</label>
+                        <input type="number" name="quantity" required min="1" value="1">
+                    </div>
+                    <div class="form-group">
+                        <label>Location</label>
+                        <select name="location" required>
+                            <option value="">Select City</option>
+                            <optgroup label="Andhra Pradesh">
+                                <option value="Visakhapatnam">Visakhapatnam</option>
+                                <option value="Vijayawada">Vijayawada</option>
+                                <option value="Tirupati">Tirupati</option>
+                                <option value="Guntur">Guntur</option>
+                            </optgroup>
+                            <optgroup label="Karnataka">
+                                <option value="Bangalore">Bangalore</option>
+                                <option value="Mysore">Mysore</option>
+                                <option value="Hubli">Hubli</option>
+                                <option value="Mangalore">Mangalore</option>
+                            </optgroup>
+                            <optgroup label="Tamil Nadu">
+                                <option value="Chennai">Chennai</option>
+                                <option value="Coimbatore">Coimbatore</option>
+                                <option value="Madurai">Madurai</option>
+                                <option value="Salem">Salem</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn primary">Add Resource</button>
+                </form>
+            </section>
+
+            <!-- Add Vehicle View -->
+            <section id="add-vehicle" class="view">
+                <header>
+                    <h1>Add Vehicle</h1>
+                </header>
+                <form id="form-vehicle">
+                    <div class="form-group">
+                        <label>Vehicle Type</label>
+                        <select name="type" required>
+                            <option value="Truck" selected>Truck (500 capacity)</option>
+                            <option value="Helicopter">Helicopter (500 capacity)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Incoming Trucks (each 500 capacity)</label>
+                        <input type="number" name="count" required min="1" value="1">
+                    </div>
+                    <div class="form-group">
+                        <label>Current Location</label>
+                        <select name="location" required>
+                            <option value="">Select City</option>
+                            <optgroup label="Andhra Pradesh">
+                                <option value="Visakhapatnam">Visakhapatnam</option>
+                                <option value="Vijayawada">Vijayawada</option>
+                                <option value="Tirupati">Tirupati</option>
+                                <option value="Guntur">Guntur</option>
+                            </optgroup>
+                            <optgroup label="Karnataka">
+                                <option value="Bangalore">Bangalore</option>
+                                <option value="Mysore">Mysore</option>
+                                <option value="Hubli">Hubli</option>
+                                <option value="Mangalore">Mangalore</option>
+                            </optgroup>
+                            <optgroup label="Tamil Nadu">
+                                <option value="Chennai">Chennai</option>
+                                <option value="Coimbatore">Coimbatore</option>
+                                <option value="Madurai">Madurai</option>
+                                <option value="Salem">Salem</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn primary">Register Vehicle</button>
+                </form>
+            </section>
+
+            <!-- Logs View -->
+            <section id="logs" class="view">
+                <header>
+                    <h1>System Logs</h1>
+                </header>
+                <div id="full-log-list" class="log-console"></div>
+            </section>
+        </main>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="script.js"></script>
+</body>
+
+</html>
